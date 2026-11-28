@@ -1,166 +1,314 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<title>Mon Wordle</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121213">
+<title>Mon Wordle — Défi</title>
 <style>
-    body {
-        font-family: Arial, sans-serif;
-        text-align: center;
-        background: #121213;
-        color: white;
-    }
-
-    h1 {
-        margin-top: 30px;
-    }
-
-    #board {
-        display: grid;
-        grid-template-columns: repeat(5, 60px);
-        gap: 5px;
-        justify-content: center;
-        margin: 30px auto;
-    }
-
-    .tile {
-        width: 60px;
-        height: 60px;
-        border: 2px solid #3a3a3c;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        font-size: 28px;
-        font-weight: bold;
-        text-transform: uppercase;
-    }
-
-    .correct {
-        background: #538d4e;
-        border-color: #538d4e;
-    }
-
-    .present {
-        background: #b59f3b;
-        border-color: #b59f3b;
-    }
-
-    .absent {
-        background: #3a3a3c;
-        border-color: #3a3a3c;
-    }
-
-    input {
-        padding: 10px;
-        font-size: 18px;
-        width: 150px;
-        text-transform: uppercase;
-    }
-
-    button {
-        padding: 10px 20px;
-        font-size: 16px;
-        cursor: pointer;
-    }
-
-    #message {
-        margin: 20px;
-        font-size: 18px;
-    }
+  :root { color-scheme: dark; --bg:#121213; --tile:#121213; --border:#3a3a3c; --green:#538d4e; --yellow:#b59f3b; --gray:#3a3a3c; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:#f8f8f8; font-family:Arial,Helvetica,sans-serif; }
+  header { height:64px; display:flex; align-items:center; justify-content:center; border-bottom:1px solid #3a3a3c; }
+  h1 { margin:0; font-size:25px; letter-spacing:3px; }
+  main { width:min(94%,500px); margin:28px auto 50px; text-align:center; }
+  .panel { background:#1b1b1c; border:1px solid #38383a; border-radius:12px; padding:22px; text-align:left; }
+  h2 { margin:0 0 10px; font-size:21px; }
+  p { color:#c8c8c8; line-height:1.45; }
+  label { display:block; margin:17px 0 7px; font-weight:bold; }
+  input { width:100%; padding:13px; border-radius:7px; border:1px solid #555; background:#101011; color:white; font-size:18px; outline:none; }
+  input:focus { border-color:#aaa; }
+  button { border:0; border-radius:7px; padding:12px 16px; background:#538d4e; color:white; font-size:15px; font-weight:bold; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .secondary { background:#444446; }
+  .full { width:100%; margin-top:18px; }
+  .hint { font-size:13px; color:#aaa; }
+  .error { min-height:20px; color:#ff8585; font-size:14px; margin:9px 0 0; }
+  #game { display:none; }
+  #board { display:grid; grid-template-columns:repeat(5, min( min(15vw,58px),58px)); gap:5px; justify-content:center; margin:24px auto 20px; }
+  .tile { width:min(15vw,58px); height:min(15vw,58px); border:2px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:27px; font-weight:bold; text-transform:uppercase; }
+  .tile.filled { border-color:#777; }
+  .tile.correct { background:var(--green); border-color:var(--green); }
+  .tile.present { background:var(--yellow); border-color:var(--yellow); }
+  .tile.absent { background:var(--gray); border-color:var(--gray); }
+  #keyboard { display:grid; gap:7px; margin:18px auto; max-width:470px; }
+  .keyrow { display:flex; justify-content:center; gap:5px; }
+  .key { flex:1; max-width:42px; height:48px; padding:0 3px; border-radius:5px; background:#818384; color:#fff; font-weight:bold; font-size:14px; }
+  .key.wide { max-width:68px; font-size:11px; }
+  .key.correct { background:var(--green); }
+  .key.present { background:var(--yellow); }
+  .key.absent { background:#3a3a3c; }
+  #message { min-height:28px; font-weight:bold; margin:12px 0; }
+  #shareBox { display:none; margin-top:18px; padding:14px; border-radius:8px; background:#29292b; }
+  #shareLink { overflow-wrap:anywhere; color:#a8d5a2; font-size:13px; }
+  .actions { display:flex; gap:9px; flex-wrap:wrap; margin-top:13px; }
+  .actions button { flex:1; }
+  .topline { color:#aaa; font-size:14px; }
+  .hidden-note { font-size:12px; color:#999; margin-top:24px; }
+  @media (max-width:380px) { .key { height:43px; font-size:12px; } main { margin-top:20px; } }
 </style>
 </head>
-
 <body>
+<header><h1>MON WORDLE</h1></header>
+<main>
+  <section id="creator" class="panel">
+    <h2>Créer un défi</h2>
+    <p>Choisis un mot de 5 lettres et partage le lien avec tes amis. Tout le monde jouera au même défi.</p>
+    <form id="createForm">
+      <label for="secret">Mot secret</label>
+      <input id="secret" type="text" maxlength="5" minlength="5" placeholder="Ex. POMME" autocomplete="off" required>
+      <label for="clue">Indice (facultatif)</label>
+      <input id="clue" type="text" maxlength="100" placeholder="Ex. C'est un fruit..." autocomplete="off">
+      <p class="hint">Utilise uniquement les lettres A à Z. Les accents sont automatiquement retirés.</p>
+      <p id="createError" class="error" aria-live="polite"></p>
+      <button class="full" type="submit">Créer mon lien de défi</button>
+    </form>
+    <div id="shareBox">
+      <strong>Ton défi est prêt !</strong>
+      <p id="shareLink"></p>
+      <div class="actions">
+        <button id="copyButton" type="button">Copier le lien</button>
+        <button id="playButton" type="button" class="secondary">Jouer au défi</button>
+      </div>
+      <p id="copyStatus" class="hint" aria-live="polite"></p>
+    </div>
+    <p class="hidden-note">Le mot est encodé dans le lien, mais ce système n'est pas conçu pour empêcher un joueur déterminé de le découvrir.</p>
+  </section>
 
-<h1>MON WORDLE</h1>
-<p>Devine le mot de 5 lettres !</p>
-
-<div id="board"></div>
-
-<input id="guess" maxlength="5" placeholder="Ton mot">
-<button onclick="checkWord()">Valider</button>
-
-<div id="message"></div>
-
-<button onclick="restart()">Recommencer</button>
-
+  <section id="game">
+    <p class="topline" id="gameIntro">Trouve le mot en 6 essais.</p>
+    <p id="clueText"></p>
+    <div id="board" aria-label="Grille de jeu"></div>
+    <div id="message" aria-live="polite"></div>
+    <div id="keyboard" aria-label="Clavier virtuel"></div>
+    <div class="actions">
+      <button id="shareAgain" class="secondary" type="button">Partager ce défi</button>
+      <button id="newChallenge" class="secondary" type="button">Créer un autre défi</button>
+    </div>
+  </section>
+</main>
 <script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const alphabetRows = ["AZERTYUIOP", "QSDFGHJKLM", "WXCVBN"];
+  let answer = "";
+  let clue = "";
+  let current = "";
+  let guesses = [];
+  let finished = false;
+  let shareUrl = "";
 
-const words = [
-    "POMME",
-    "LIVRE",
-    "TABLE",
-    "FLEUR",
-    "PLAGE",
-    "TRAIN",
-    "ROBOT",
-    "NUAGE"
-];
-
-let answer = words[Math.floor(Math.random() * words.length)];
-let attempts = 0;
-const maxAttempts = 6;
-
-const board = document.getElementById("board");
-
-function checkWord() {
-
-    const input = document.getElementById("guess");
-    const guess = input.value.toUpperCase();
-
-    if (guess.length !== 5) {
-        alert("Entre un mot de 5 lettres !");
-        return;
-    }
-
-    if (attempts >= maxAttempts) return;
-
-    const row = document.createElement("div");
-    row.style.display = "contents";
-
-    for (let i = 0; i < 5; i++) {
-
-        const tile = document.createElement("div");
-        tile.className = "tile";
-        tile.textContent = guess[i];
-
-        if (guess[i] === answer[i]) {
-            tile.classList.add("correct");
-        }
-        else if (answer.includes(guess[i])) {
-            tile.classList.add("present");
-        }
-        else {
-            tile.classList.add("absent");
-        }
-
-        board.appendChild(tile);
-    }
-
-    attempts++;
-    input.value = "";
-
-    if (guess === answer) {
-        document.getElementById("message").textContent =
-            "Bravo ! Tu as trouvé le mot !";
-    }
-    else if (attempts >= maxAttempts) {
-        document.getElementById("message").textContent =
-            "Perdu ! Le mot était " + answer;
-    }
-}
-
-function restart() {
-    answer = words[Math.floor(Math.random() * words.length)];
-    attempts = 0;
+  function normalize(value) {
+    return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .toUpperCase().replace(/[^A-Z]/g, "");
+  }
+  function encodeChallenge(data) {
+    const bytes = new TextEncoder().encode(JSON.stringify(data));
+    let binary = "";
+    bytes.forEach(b => binary += String.fromCharCode(b));
+    return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+  }
+  function decodeChallenge(value) {
+    const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+    const binary = atob(base64);
+    const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+  function makeLink(word, hint) {
+    return location.href.split("#")[0] + "#" + encodeChallenge({w:word, c:hint});
+  }
+  function showCreator() {
+    $("creator").style.display = "block";
+    $("game").style.display = "none";
+  }
+  function startGame(word, hint) {
+    answer = word;
+    clue = hint || "";
+    current = "";
+    guesses = [];
+    finished = false;
+    $("creator").style.display = "none";
+    $("game").style.display = "block";
+    $("gameIntro").textContent = "Trouve le mot en 6 essais.";
+    $("clueText").textContent = clue ? "Indice : " + clue : "";
+    $("message").textContent = "";
+    $("shareAgain").onclick = shareCurrent;
+    render();
+  }
+  function render() {
+    const board = $("board");
     board.innerHTML = "";
-    document.getElementById("message").textContent = "";
-    document.getElementById("guess").value = "";
-}
+    for (let row = 0; row < 6; row++) {
+      const guess = guesses[row] || (row === guesses.length ? current : "");
+      const marks = guesses[row] ? evaluate(guesses[row]) : [];
+      for (let col = 0; col < 5; col++) {
+        const tile = document.createElement("div");
+        tile.className = "tile" + (guess[col] ? " filled" : "") + (marks[col] ? " " + marks[col] : "");
+        tile.textContent = guess[col] || "";
+        board.appendChild(tile);
+      }
+    }
+    renderKeyboard();
+  }
+  function evaluate(guess) {
+    const result = Array(5).fill("absent");
+    const remaining = answer.split("");
+    for (let i = 0; i < 5; i++) {
+      if (guess[i] === answer[i]) {
+        result[i] = "correct";
+        remaining[i] = null;
+      }
+    }
+    for (let i = 0; i < 5; i++) {
+      if (result[i] === "correct") continue;
+      const index = remaining.indexOf(guess[i]);
+      if (index !== -1) {
+        result[i] = "present";
+        remaining[index] = null;
+      }
+    }
+    return result;
+  }
+  function renderKeyboard() {
+    const keyboard = $("keyboard");
+    keyboard.innerHTML = "";
+    alphabetRows.forEach((letters, rowIndex) => {
+      const row = document.createElement("div");
+      row.className = "keyrow";
+      if (rowIndex === 2) {
+        const enter = document.createElement("button");
+        enter.className = "key wide";
+        enter.textContent = "ENTRÉE";
+        enter.onclick = submitGuess;
+        row.appendChild(enter);
+      }
+      [...letters].forEach(letter => {
+        const key = document.createElement("button");
+        key.className = "key";
+        key.textContent = letter;
+        const state = keyState(letter);
+        if (state) key.classList.add(state);
+        key.onclick = () => addLetter(letter);
+        row.appendChild(key);
+      });
+      if (rowIndex === 2) {
+        const del = document.createElement("button");
+        del.className = "key wide";
+        del.textContent = "⌫";
+        del.setAttribute("aria-label", "Effacer");
+        del.onclick = deleteLetter;
+        row.appendChild(del);
+      }
+      keyboard.appendChild(row);
+    });
+  }
+  function keyState(letter) {
+    let best = "";
+    for (const guess of guesses) {
+      const index = guess.indexOf(letter);
+      if (index !== -1) {
+        const mark = evaluate(guess)[index];
+        if (mark === "correct") return "correct";
+        if (mark === "present") best = "present";
+        else if (!best) best = "absent";
+      }
+    }
+    return best;
+  }
+  function addLetter(letter) {
+    if (finished || current.length >= 5) return;
+    current += letter;
+    render();
+  }
+  function deleteLetter() {
+    if (finished || !current.length) return;
+    current = current.slice(0, -1);
+    render();
+  }
+  function submitGuess() {
+    if (finished) return;
+    if (current.length !== 5) {
+      $("message").textContent = "Il faut entrer 5 lettres.";
+      return;
+    }
+    const guess = current;
+    guesses.push(guess);
+    current = "";
+    render();
+    if (guess === answer) {
+      finished = true;
+      $("message").textContent = "Bravo ! Tu as trouvé en " + guesses.length + " essai(s) !";
+    } else if (guesses.length === 6) {
+      finished = true;
+      $("message").textContent = "Perdu ! Le mot était " + answer + ".";
+    } else {
+      $("message").textContent = "";
+    }
+  }
+  function shareCurrent() {
+    shareUrl = makeLink(answer, clue);
+    $("shareLink").textContent = shareUrl;
+    $("shareBox").style.display = "block";
+    $("copyStatus").textContent = "";
+    $("creator").style.display = "block";
+    $("game").style.display = "none";
+    $("secret").value = answer;
+    $("clue").value = clue;
+  }
+  $("createForm").addEventListener("submit", event => {
+    event.preventDefault();
+    const word = normalize($("secret").value);
+    const hint = $("clue").value.trim();
+    if (word.length !== 5) {
+      $("createError").textContent = "Le mot doit contenir exactement 5 lettres (A à Z).";
+      return;
+    }
+    $("createError").textContent = "";
+    shareUrl = makeLink(word, hint);
+    $("shareLink").textContent = shareUrl;
+    $("shareBox").style.display = "block";
+    $("copyStatus").textContent = "";
+  });
+  $("copyButton").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      $("copyStatus").textContent = "Lien copié ! Tu peux maintenant l'envoyer.";
+    } catch {
+      $("copyStatus").textContent = "La copie automatique n'est pas disponible. Sélectionne et copie le lien ci-dessus.";
+    }
+  };
+  $("playButton").onclick = () => {
+    const word = normalize($("secret").value);
+    if (word.length === 5) startGame(word, $("clue").value.trim());
+  };
+  $("newChallenge").onclick = () => {
+    history.replaceState(null, "", location.href.split("#")[0]);
+    $("shareBox").style.display = "none";
+    $("createForm").reset();
+    showCreator();
+  };
+  document.addEventListener("keydown", event => {
+    if ($("game").style.display !== "block" || finished) return;
+    if (event.key === "Enter") submitGuess();
+    else if (event.key === "Backspace") deleteLetter();
+    else if (/^[a-zA-Z]$/.test(event.key)) addLetter(event.key.toUpperCase());
+  });
 
+  const fragment = location.hash.slice(1);
+  if (fragment) {
+    try {
+      const data = decodeChallenge(fragment);
+      const word = normalize(data.w || "");
+      if (word.length !== 5) throw new Error("invalid");
+      startGame(word, typeof data.c === "string" ? data.c.slice(0,100) : "");
+    } catch {
+      showCreator();
+      $("createError").textContent = "Ce lien de défi semble invalide. Crée un nouveau défi.";
+    }
+  } else {
+    showCreator();
+  }
+})();
 </script>
-
 </body>
 </html>
