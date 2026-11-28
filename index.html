@@ -81,10 +81,6 @@
     <div id="board" aria-label="Grille de jeu"></div>
     <div id="message" aria-live="polite"></div>
     <div id="keyboard" aria-label="Clavier virtuel"></div>
-    <div class="actions">
-      <button id="shareAgain" class="secondary" type="button">Partager ce défi</button>
-      <button id="newChallenge" class="secondary" type="button">Créer un autre défi</button>
-    </div>
   </section>
 </main>
 <script>
@@ -132,7 +128,6 @@
     $("gameIntro").textContent = "Trouve le mot en 6 essais.";
     $("clueText").textContent = clue ? "Indice : " + clue : "";
     $("message").textContent = "";
-    $("shareAgain").onclick = shareCurrent;
     render();
   }
   function render() {
@@ -245,16 +240,6 @@
       $("message").textContent = "";
     }
   }
-  function shareCurrent() {
-    shareUrl = makeLink(answer, clue);
-    $("shareLink").textContent = shareUrl;
-    $("shareBox").style.display = "block";
-    $("copyStatus").textContent = "";
-    $("creator").style.display = "block";
-    $("game").style.display = "none";
-    $("secret").value = answer;
-    $("clue").value = clue;
-  }
   $("createForm").addEventListener("submit", event => {
     event.preventDefault();
     const word = normalize($("secret").value);
@@ -280,12 +265,6 @@
   $("playButton").onclick = () => {
     const word = normalize($("secret").value);
     if (word.length === 5) startGame(word, $("clue").value.trim());
-  };
-  $("newChallenge").onclick = () => {
-    history.replaceState(null, "", location.href.split("#")[0]);
-    $("shareBox").style.display = "none";
-    $("createForm").reset();
-    showCreator();
   };
   document.addEventListener("keydown", event => {
     if ($("game").style.display !== "block" || finished) return;
