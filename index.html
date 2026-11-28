@@ -1,0 +1,166 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Mon Wordle</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        text-align: center;
+        background: #121213;
+        color: white;
+    }
+
+    h1 {
+        margin-top: 30px;
+    }
+
+    #board {
+        display: grid;
+        grid-template-columns: repeat(5, 60px);
+        gap: 5px;
+        justify-content: center;
+        margin: 30px auto;
+    }
+
+    .tile {
+        width: 60px;
+        height: 60px;
+        border: 2px solid #3a3a3c;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 28px;
+        font-weight: bold;
+        text-transform: uppercase;
+    }
+
+    .correct {
+        background: #538d4e;
+        border-color: #538d4e;
+    }
+
+    .present {
+        background: #b59f3b;
+        border-color: #b59f3b;
+    }
+
+    .absent {
+        background: #3a3a3c;
+        border-color: #3a3a3c;
+    }
+
+    input {
+        padding: 10px;
+        font-size: 18px;
+        width: 150px;
+        text-transform: uppercase;
+    }
+
+    button {
+        padding: 10px 20px;
+        font-size: 16px;
+        cursor: pointer;
+    }
+
+    #message {
+        margin: 20px;
+        font-size: 18px;
+    }
+</style>
+</head>
+
+<body>
+
+<h1>MON WORDLE</h1>
+<p>Devine le mot de 5 lettres !</p>
+
+<div id="board"></div>
+
+<input id="guess" maxlength="5" placeholder="Ton mot">
+<button onclick="checkWord()">Valider</button>
+
+<div id="message"></div>
+
+<button onclick="restart()">Recommencer</button>
+
+<script>
+
+const words = [
+    "POMME",
+    "LIVRE",
+    "TABLE",
+    "FLEUR",
+    "PLAGE",
+    "TRAIN",
+    "ROBOT",
+    "NUAGE"
+];
+
+let answer = words[Math.floor(Math.random() * words.length)];
+let attempts = 0;
+const maxAttempts = 6;
+
+const board = document.getElementById("board");
+
+function checkWord() {
+
+    const input = document.getElementById("guess");
+    const guess = input.value.toUpperCase();
+
+    if (guess.length !== 5) {
+        alert("Entre un mot de 5 lettres !");
+        return;
+    }
+
+    if (attempts >= maxAttempts) return;
+
+    const row = document.createElement("div");
+    row.style.display = "contents";
+
+    for (let i = 0; i < 5; i++) {
+
+        const tile = document.createElement("div");
+        tile.className = "tile";
+        tile.textContent = guess[i];
+
+        if (guess[i] === answer[i]) {
+            tile.classList.add("correct");
+        }
+        else if (answer.includes(guess[i])) {
+            tile.classList.add("present");
+        }
+        else {
+            tile.classList.add("absent");
+        }
+
+        board.appendChild(tile);
+    }
+
+    attempts++;
+    input.value = "";
+
+    if (guess === answer) {
+        document.getElementById("message").textContent =
+            "Bravo ! Tu as trouvé le mot !";
+    }
+    else if (attempts >= maxAttempts) {
+        document.getElementById("message").textContent =
+            "Perdu ! Le mot était " + answer;
+    }
+}
+
+function restart() {
+    answer = words[Math.floor(Math.random() * words.length)];
+    attempts = 0;
+    board.innerHTML = "";
+    document.getElementById("message").textContent = "";
+    document.getElementById("guess").value = "";
+}
+
+</script>
+
+</body>
+</html>
